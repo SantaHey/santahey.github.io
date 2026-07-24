@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌍 Quiz des Langues</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Quicksand', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(255, 215, 0, 0.2) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(255, 105, 180, 0.15) 0%, transparent 40%);
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="%23ffb6c1" opacity="0.7"/><circle cx="16" cy="16" r="8" fill="%23ff8a80" opacity="0.9"/><circle cx="16" cy="16" r="4" fill="%23ffd54f"/></svg>') 16 16, auto;
+        }
+        .bubble {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            border: 3px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.06), inset 0 -4px 0 rgba(255, 255, 255, 0.4);
+            transition: all 0.2s;
+        }
+        .btn-fun {
+            background: linear-gradient(135deg, #ffb6c1, #ff8a80);
+            border: none;
+            padding: 10px 24px;
+            border-radius: 60px;
+            color: white;
+            font-weight: 700;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 15px rgba(255, 138, 128, 0.3);
+            transition: all 0.15s;
+            cursor: pointer;
+        }
+        .btn-fun:hover { transform: scale(1.05); box-shadow: 0 6px 25px rgba(255, 138, 128, 0.5); }
+        .btn-fun:active { transform: scale(0.95); }
+        .btn-joker {
+            background: linear-gradient(135deg, #ffd54f, #ffb300);
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+            color: #4a3a5a;
+        }
+        .btn-joker:hover { box-shadow: 0 6px 25px rgba(255, 215, 0, 0.5); transform: scale(1.05); }
+        .btn-joker:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        .floating { animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+        .sparkle { animation: sparkle 1.5s ease-in-out infinite; }
+        @keyframes sparkle { 0%,100% { opacity:0.4; transform:scale(0.9); } 50% { opacity:1; transform:scale(1.1); } }
+        .confetti-piece {
+            position: fixed; pointer-events: none; font-size: 2rem;
+            animation: confettiFall 2.5s ease-out forwards; z-index: 9999;
+        }
+        @keyframes confettiFall {
+            0% { opacity:1; transform: translateY(-20px) rotate(0deg) scale(1); }
+            100% { opacity:0; transform: translateY(110vh) rotate(720deg) scale(0.3); }
+        }
+        .choice-btn {
+            display: block; width:100%; padding: 10px 16px; margin: 5px 0;
+            border-radius: 40px; border: 2px solid #e8e0f0; background: white;
+            font-weight: 600; color: #4a3a5a; transition: all 0.15s;
+            text-align: left; cursor: pointer;
+            position: relative;
+            z-index: 10;
+        }
+        .choice-btn:hover { border-color: #ffb6c1; transform: scale(1.02); background: #fff5f0; }
+        .choice-btn.correct { background: #b2f2bb; border-color: #66bb6a; }
+        .choice-btn.wrong { background: #ff8a80; border-color: #ef5350; }
+        .choice-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .choice-btn.eliminated { opacity: 0.2; text-decoration: line-through; pointer-events: none; }
+        .choice-btn .traduction-hint {
+            font-weight: 400;
+            color: #8884a0;
+            font-size: 0.75rem;
+            margin-left: 8px;
+        }
+        .progress-bar-fun { height: 10px; background: rgba(255,255,255,0.5); border-radius: 30px; overflow: hidden; border: 2px solid rgba(255,255,255,0.6); }
+        .progress-fill-fun { height: 100%; background: linear-gradient(90deg, #ffb6c1, #ff8a80, #ffd54f); border-radius: 30px; transition: width 0.3s; }
+        .slide-in { animation: slideIn 0.4s ease-out; }
+        @keyframes slideIn { 0% { opacity:0; transform: translateY(30px); } 100% { opacity:1; transform: translateY(0); } }
+        .toggle-btn {
+            padding: 4px 12px; border-radius: 30px; border: 2px solid #d1c4e9;
+            background: white; font-weight: 600; font-size: 0.75rem;
+            cursor: pointer; transition: all 0.15s;
+        }
+        .toggle-btn.active { background: #d1c4e9; border-color: #b39ddb; }
+        .toggle-btn:hover { transform: scale(1.05); }
+        .lang-toggle {
+            display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
+            border-radius: 30px; border: 2px solid #e8e0f0; background: white;
+            font-size: 0.7rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+        }
+        .lang-toggle.active { background: #d1c4e9; border-color: #b39ddb; }
+        .lang-toggle:hover { transform: scale(1.05); }
+
+        /* Emoji stream - DERRIÈRE LES BOUTONS (z-index 5) */
+        #emojiStream {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            overflow: hidden;
+        }
+        .emoji-float {
+            position: absolute;
+            font-size: 2rem;
+            animation: emojiDrift linear forwards;
+            opacity: 0.6;
+            filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.2));
+        }
+        @keyframes emojiDrift {
+            0% { transform: translateY(0) rotate(0deg) scale(0.3); opacity: 0; }
+            10% { opacity: 0.7; transform: translateY(10vh) rotate(20deg) scale(1.2); }
+            90% { opacity: 0.6; }
+            100% { transform: translateY(100vh) rotate(360deg) scale(0.3); opacity: 0; }
+        }
+        .emoji-float.bounce {
+            animation: emojiBounce 2s ease-in-out infinite;
+        }
+        @keyframes emojiBounce {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(180deg); }
+        }
+        .key-hint {
+            background: rgba(0,0,0,0.05);
+            border-radius: 30px;
+            padding: 2px 10px;
+            font-size: 0.6rem;
+            font-weight: 700;
+            color: #7c6a8a;
+            border: 1px solid #d1c4e9;
+            display: inline-block;
+        }
+        .shortcut-bar {
+            font-size: 0.7rem;
+            color: #7c6a8a;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        /* HELP OVERLAY */
+        #helpOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 10, 20, 0.7);
+            backdrop-filter: blur(12px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 99999;
+            padding: 20px;
+        }
+        #helpOverlay.visible {
+            display: flex;
+        }
+        .help-card {
+            background: white;
+            border-radius: 50px;
+            padding: 40px 60px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.3);
+            border: 4px solid #ffb6c1;
+            animation: popIn 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .help-card h2 {
+            font-size: 2.5rem;
+            color: #6a4a7a;
+            margin-bottom: 20px;
+        }
+        .help-card .shortcut-row {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+        .help-card .shortcut-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .help-card .big-key {
+            background: #f0e6ff;
+            border-radius: 16px;
+            padding: 10px 20px;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #4a3a5a;
+            border: 3px solid #d1c4e9;
+            min-width: 70px;
+            box-shadow: 0 4px 0 #b39ddb;
+        }
+        .help-card .big-key.highlight {
+            background: #ffb6c1;
+            border-color: #ff8a80;
+            box-shadow: 0 4px 0 #ff8a80;
+        }
+        .help-card .big-key.joker-key {
+            background: #ffd54f;
+            border-color: #ffb300;
+            box-shadow: 0 4px 0 #ffb300;
+        }
+        .help-card .big-key.answer-key {
+            background: #b2f2bb;
+            border-color: #66bb6a;
+            box-shadow: 0 4px 0 #66bb6a;
+            font-size: 2rem;
+            min-width: 50px;
+        }
+        .help-card .desc {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #7c6a8a;
+        }
+        .help-card .close-hint {
+            margin-top: 25px;
+            font-size: 0.8rem;
+            color: #a894b0;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LOADING -->
+    <div id="loadingOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-[#fff5ee] transition-opacity duration-500">
+        <div class="text-center">
+            <div class="text-7xl mb-4 floating">🌍</div>
+            <div class="text-2xl font-bold text-[#7c6a8a]">CHARGE LES LANGUES !</div>
+            <div class="progress-bar-fun max-w-xs mx-auto mt-4">
+                <div class="progress-fill-fun" id="loaderBar" style="width:0%"></div>
+            </div>
+            <div class="text-sm text-[#a894b0] mt-2" id="loaderStatus">🍭 Prêt pour le quiz...</div>
+            <div class="text-xs text-[#c4b0d0] mt-1" id="loaderSub">✨ Tasty Crousty · Édition Langues ✨</div>
+        </div>
+    </div>
+
+    <!-- HELP OVERLAY -->
+    <div id="helpOverlay">
+        <div class="help-card">
+            <h2>⌨️ RACCOURCIS</h2>
+            <div class="shortcut-row">
+                <div class="shortcut-item">
+                    <div class="big-key highlight">H</div>
+                    <div class="desc">Aide (afficher / cacher)</div>
+                </div>
+                <div class="shortcut-item">
+                    <div class="big-key">R</div>
+                    <div class="desc">Replay (restart)</div>
+                </div>
+            </div>
+            <div class="shortcut-row">
+                <div class="shortcut-item">
+                    <div class="big-key">N</div>
+                    <div class="desc">Question suivante</div>
+                </div>
+                <div class="shortcut-item">
+                    <div class="big-key joker-key">J</div>
+                    <div class="desc">Joker</div>
+                </div>
+            </div>
+            <div class="shortcut-row">
+                <div class="shortcut-item">
+                    <div class="big-key answer-key">1</div>
+                    <div class="desc">Réponse A</div>
+                </div>
+                <div class="shortcut-item">
+                    <div class="big-key answer-key">2</div>
+                    <div class="desc">Réponse B</div>
+                </div>
+                <div class="shortcut-item">
+                    <div class="big-key answer-key">3</div>
+                    <div class="desc">Réponse C</div>
+                </div>
+                <div class="shortcut-item">
+                    <div class="big-key answer-key">4</div>
+                    <div class="desc">Réponse D</div>
+                </div>
+            </div>
+            <div class="close-hint">Appuie sur <strong>H</strong> pour fermer</div>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="container mx-auto px-4 py-6 max-w-4xl">
+
+        <!-- HEADER -->
+        <header class="bubble p-6 mb-6 text-center floating">
+            <h1 class="text-3xl md:text-4xl font-bold text-[#6a4a7a]">
+                <span class="sparkle">🌍</span> QUIZ DES LANGUES <span class="sparkle">🌏</span>
+            </h1>
+            <p class="text-[#8a7a9a] font-semibold">Traduis le mot dans la bonne langue !</p>
+            <div class="flex flex-wrap justify-center gap-2 mt-3">
+                <span class="bg-[#ffb6c1] px-4 py-1 rounded-full text-sm font-bold text-white">🧠 100 mots</span>
+                <span class="bg-[#87ceeb] px-4 py-1 rounded-full text-sm font-bold text-white">🗣️ 20 langues</span>
+                <span class="bg-[#ffd54f] px-4 py-1 rounded-full text-sm font-bold text-white">🍪 Crousty</span>
+            </div>
+            <div class="shortcut-bar mt-2">
+                <span><span class="key-hint">1-4</span> Réponses</span>
+                <span><span class="key-hint">H</span> Aide</span>
+                <span><span class="key-hint">R</span> Replay</span>
+                <span><span class="key-hint">N</span> Suivant</span>
+                <span><span class="key-hint">J</span> Joker</span>
+            </div>
+        </header>
+
+        <!-- ZONE DE JEU -->
+        <div id="gameArea" class="bubble p-6 slide-in" style="position:relative; z-index:10;">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl" id="questionEmoji">👋</span>
+                    <span class="text-xl font-bold text-[#6a4a7a]" id="questionWord">Bonjour</span>
+                </div>
+                <div class="flex items-center gap-4 flex-wrap">
+                    <span class="text-sm bg-[#f0e6ff] px-3 py-1 rounded-full font-bold" id="scoreDisplay">⭐ 0</span>
+                    <span class="text-sm bg-[#f0e6ff] px-3 py-1 rounded-full font-bold" id="questionCounter">1/10</span>
+                    <button id="jokerBtn" class="btn-fun btn-joker !py-1 !px-4 text-xs">
+                        🆘 JOKER
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <div class="progress-bar-fun"><div class="progress-fill-fun" id="progressFill" style="width:0%"></div></div>
+            </div>
+
+            <div class="text-center mb-3">
+                <span class="text-lg font-bold text-[#8a7a9a]">Comment dit-on </span>
+                <span class="text-2xl font-bold text-[#6a4a7a]" id="targetWord">Bonjour</span>
+                <span class="text-lg font-bold text-[#8a7a9a]"> en </span>
+                <span class="text-2xl font-bold text-[#ff8a80]" id="targetLanguage">Chinois</span>
+                <span class="text-lg font-bold text-[#8a7a9a]"> ?</span>
+            </div>
+
+            <div id="optionsContainer" class="space-y-2"></div>
+
+            <div id="feedback" class="mt-3 text-center text-sm font-semibold min-h-12"></div>
+
+            <div class="mt-4 text-center">
+                <button onclick="nextQuestion()" id="nextBtn" class="btn-fun !py-2 !px-8 text-sm hidden">SUIVANT ➜</button>
+            </div>
+        </div>
+
+        <!-- PARAMÈTRES -->
+        <div id="settingsArea" class="bubble p-6 mt-4 slide-in" style="position:relative; z-index:10;">
+            <div class="flex items-center gap-3 mb-3">
+                <i class="fas fa-sliders-h text-[#7c6a8a]"></i>
+                <span class="font-bold text-[#6a4a7a]">⚙️ PARAMÈTRES</span>
+                <span class="ml-auto text-xs text-[#a894b0]">💾 sauvegardés</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 mb-3">
+                <span class="text-sm font-semibold text-[#7c6a8a]">📊 Questions :</span>
+                <div class="flex gap-2">
+                    <button class="toggle-btn qty-btn" data-qty="5">5</button>
+                    <button class="toggle-btn qty-btn active" data-qty="10">10</button>
+                    <button class="toggle-btn qty-btn" data-qty="15">15</button>
+                    <button class="toggle-btn qty-btn" data-qty="20">20</button>
+                </div>
+                <button id="restartSettingsBtn" class="btn-fun !py-1 !px-4 text-xs">🔄 Rejouer</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+                <span class="text-sm font-semibold text-[#7c6a8a]">🗣️ Langues :</span>
+                <button id="toggleAllLang" class="text-xs bg-[#d1c4e9] px-3 py-0.5 rounded-full font-bold">Tout</button>
+                <button id="toggleNoneLang" class="text-xs bg-[#e8e0f0] px-3 py-0.5 rounded-full font-bold">Rien</button>
+            </div>
+            <div id="langToggles" class="flex flex-wrap gap-1 max-h-32 overflow-y-auto"></div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="mt-6 text-center text-sm text-[#a894b0] font-semibold border-t-2 border-[#d1c4e9] pt-6">
+            <span>🍪 TASTY CROUSTY · ÉDITION LANGUES 🌍</span>
+            <span class="mx-3">|</span>
+            <span>✨ DONNÉES FICTIVES MAIS AMUSANTES ✨</span>
+        </div>
+    </div>
+
+    <!-- Emoji Stream Container (DERRIÈRE LES BOUTONS) -->
+    <div id="emojiStream"></div>
+
+    <script>
+        // ============================================================
+        // HELP OVERLAY TOGGLE (H key)
+        // ============================================================
+        const helpOverlay = document.getElementById('helpOverlay');
+        document.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'h') {
+                e.preventDefault();
+                helpOverlay.classList.toggle('visible');
+            }
+        });
+        helpOverlay.addEventListener('click', (e) => {
+            if (e.target === helpOverlay) {
+                helpOverlay.classList.remove('visible');
+            }
+        });
+
+        // ============================================================
+        // LOCAL STORAGE - Sauvegarde des paramètres
+        // ============================================================
+        function saveSettings() {
+            const qty = document.querySelector('.qty-btn.active')?.dataset.qty || 10;
+            const langs = [];
+            document.querySelectorAll('.lang-toggle').forEach(t => {
+                if (t.classList.contains('active')) langs.push(t.dataset.lang);
+            });
+            const settings = { qty: parseInt(qty), langs: langs };
+            try {
+                localStorage.setItem('quiz_langues_settings', JSON.stringify(settings));
+            } catch(e) {}
+        }
+
+        function loadSettings() {
+            try {
+                const raw = localStorage.getItem('quiz_langues_settings');
+                if (!raw) return null;
+                return JSON.parse(raw);
+            } catch(e) { return null; }
+        }
+
+        function applySettings(settings) {
+            if (!settings) return;
+            if (settings.qty) {
+                document.querySelectorAll('.qty-btn').forEach(b => {
+                    b.classList.toggle('active', parseInt(b.dataset.qty) === settings.qty);
+                });
+            }
+            if (settings.langs && settings.langs.length > 0) {
+                document.querySelectorAll('.lang-toggle').forEach(t => {
+                    t.classList.toggle('active', settings.langs.includes(t.dataset.lang));
+                });
+            }
+        }
+
+        // ============================================================
+        // ÉMOJI STREAM (partout, z-index 5)
+        // ============================================================
+        (function startEmojiStream() {
+            const container = document.getElementById('emojiStream');
+            const emojis = ['🍪', '🌈', '🦄', '🎉', '⭐', '✨', '🍭', '🎈', '💖', '🌟', '🌍', '🗣️', '👻', '🤪', '😜', '🥳', '🎊', '🎁', '💎', '🔥', '⚡', '💫', '🌀', '🎶', '🍩', '🍰', '🧁', '🍬', '🍫', '🥤', '🍿', '💀', '👽', '🤖', '👾', '💩', '🎃', '🦇', '🐉', '🚀'];
+
+            function spawnEmoji() {
+                const el = document.createElement('div');
+                el.className = 'emoji-float';
+                el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                const startX = Math.random() * 100;
+                const size = 1.5 + Math.random() * 2.5;
+                const duration = 8 + Math.random() * 12;
+                const delay = Math.random() * 3;
+                el.style.fontSize = size + 'rem';
+                el.style.left = startX + '%';
+                el.style.top = '-10%';
+                el.style.animationDuration = duration + 's';
+                el.style.animationDelay = delay + 's';
+                if (Math.random() > 0.6) {
+                    el.classList.add('bounce');
+                }
+                container.appendChild(el);
+                setTimeout(() => {
+                    el.remove();
+                }, (duration + delay) * 1000 + 500);
+            }
+
+            setInterval(() => {
+                spawnEmoji();
+                if (Math.random() > 0.4) {
+                    setTimeout(spawnEmoji, 200 + Math.random() * 300);
+                }
+                if (Math.random() > 0.7) {
+                    setTimeout(spawnEmoji, 400 + Math.random() * 400);
+                }
+            }, 300 + Math.random() * 300);
+        })();
+
+        // ============================================================
+        // ÉTAT GLOBAL
+        // ============================================================
+        let allData = null;
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let totalQuestions = 10;
+        let answered = false;
+        let jokerUsed = false;
+        let eliminatedIndex = -1;
+
+        // ============================================================
+        // LOADING
+        // ============================================================
+        const loaderBar = document.getElementById('loaderBar');
+        const loaderStatus = document.getElementById('loaderStatus');
+        const loaderSub = document.getElementById('loaderSub');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+
+        function updateLoader(pct, status, sub) {
+            loaderBar.style.width = Math.min(pct, 100) + '%';
+            if (status) loaderStatus.textContent = status;
+            if (sub) loaderSub.textContent = sub;
+        }
+
+        // ============================================================
+        // CHARGEMENT DU JSON
+        // ============================================================
+        async function loadData() {
+            try {
+                updateLoader(5, '🌐 Connexion...', '🍪 Crousty en route');
+                const response = await fetch('./data_langues.json', { cache: 'no-store' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                updateLoader(40, '📦 Réception...', '🍪 Crousty reçu');
+                const text = await response.text();
+                updateLoader(60, '🔍 Décryptage...', '🍪 Crousty parsing');
+                const data = JSON.parse(text);
+                updateLoader(80, '🎨 Préparation...', '🌈 C\'est presque prêt');
+                await new Promise(r => requestAnimationFrame(r));
+                updateLoader(95, '✨ Finalisation...', '🦄 Dernière touche');
+                await new Promise(r => requestAnimationFrame(r));
+                updateLoader(100, '🎉 PRÊT !', '🍪 Tasty Crousty est là');
+                await new Promise(r => setTimeout(r, 80));
+                return data;
+            } catch (e) {
+                console.error('Erreur chargement:', e);
+                updateLoader(100, '⚠️ OUPS ! data_langues.json introuvable', '🍪 Vérifie le fichier');
+                throw e;
+            }
+        }
+
+        // ============================================================
+        // CONFETTI
+        // ============================================================
+        function showConfetti(count = 20) {
+            const emojis = ['🎉','⭐','✨','🌈','🦄','🍭','🎈','🎊','💖','🌟','🌍','🗣️','🍪','👻'];
+            for (let i=0; i<count; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti-piece';
+                el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.top = '-20px';
+                el.style.fontSize = (1.2 + Math.random() * 1.8) + 'rem';
+                el.style.animationDuration = (1.8 + Math.random() * 1.5) + 's';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 3000);
+            }
+        }
+
+        // ============================================================
+        // GÉNÉRATION DU QUIZ (adapté à la nouvelle structure)
+        // ============================================================
+        function generateQuestions(data, count = 10, langs = null) {
+            const mots = data.mots; // { "1": { mot, emoji, categorie }, ... }
+            const allLangues = data.meta.langues;
+            const nomsLangues = data.meta.noms_langues;
+            const traductions = data.traductions; // { "zh": { "1": "你好", ... }, ... }
+
+            const availableLangs = langs || allLangues;
+            if (availableLangs.length === 0) {
+                return generateQuestions(data, count, allLangues);
+            }
+
+            // Récupérer les IDs des mots
+            const motsIds = Object.keys(mots);
+            const questions = [];
+            let maxAttempts = 200;
+
+            while (questions.length < count && maxAttempts > 0) {
+                maxAttempts--;
+                const id = motsIds[Math.floor(Math.random() * motsIds.length)];
+                const motData = mots[id];
+                const mot = motData.mot;
+                const emoji = motData.emoji;
+                const langueCode = availableLangs[Math.floor(Math.random() * availableLangs.length)];
+                const langueNom = nomsLangues[langueCode];
+                const bonneTraduction = traductions[langueCode]?.[id];
+                if (!bonneTraduction) continue;
+
+                // Générer 3 mauvaises réponses (autres mots dans la même langue)
+                let mauvaises = [];
+                const autresIds = motsIds.filter(mid => mid !== id);
+                const shuffled = autresIds.sort(() => Math.random() - 0.5);
+                for (let j = 0; j < 3; j++) {
+                    if (shuffled[j] && traductions[langueCode]?.[shuffled[j]]) {
+                        mauvaises.push(traductions[langueCode][shuffled[j]]);
+                    }
+                }
+                while (mauvaises.length < 3) {
+                    mauvaises.push('???');
+                }
+                const options = [bonneTraduction, ...mauvaises.slice(0,3)];
+                const shuffledOptions = options.sort(() => Math.random() - 0.5);
+                const correctIndex = shuffledOptions.indexOf(bonneTraduction);
+
+                const exists = questions.some(q => q.id === id && q.langueCode === langueCode);
+                if (!exists) {
+                    questions.push({
+                        id: id,
+                        mot: mot,
+                        emoji: emoji,
+                        langueCode: langueCode,
+                        langueNom: langueNom,
+                        bonne: bonneTraduction,
+                        options: shuffledOptions,
+                        correctIndex: correctIndex
+                    });
+                }
+            }
+
+            while (questions.length < count) {
+                const q = questions[0];
+                if (q) questions.push({...q});
+                else break;
+            }
+
+            return questions;
+        }
+
+        // ============================================================
+        // TROUVER LE MOT FRANÇAIS CORRESPONDANT À UNE TRADUCTION
+        // ============================================================
+        function findWordByTranslation(traduction, langueCode) {
+            if (!allData) return traduction;
+            const traductions = allData.traductions[langueCode];
+            if (!traductions) return traduction;
+            for (const [id, trad] of Object.entries(traductions)) {
+                if (trad === traduction) {
+                    const motData = allData.mots[id];
+                    if (motData) return motData.mot;
+                }
+            }
+            return traduction;
+        }
+
+        // ============================================================
+        // AFFICHAGE
+        // ============================================================
+        function renderQuestion() {
+            if (currentIndex >= currentQuestions.length) {
+                finishQuiz();
+                return;
+            }
+            const q = currentQuestions[currentIndex];
+            document.getElementById('questionEmoji').textContent = q.emoji;
+            document.getElementById('questionWord').textContent = q.mot;
+            document.getElementById('targetWord').textContent = q.mot;
+            document.getElementById('targetLanguage').textContent = q.langueNom;
+            document.getElementById('questionCounter').textContent = `${currentIndex+1}/${currentQuestions.length}`;
+            document.getElementById('scoreDisplay').textContent = `⭐ ${score}`;
+            document.getElementById('progressFill').style.width = ((currentIndex / currentQuestions.length) * 100) + '%';
+            document.getElementById('feedback').innerHTML = '';
+            document.getElementById('nextBtn').classList.add('hidden');
+            jokerUsed = false;
+            eliminatedIndex = -1;
+            document.getElementById('jokerBtn').disabled = false;
+
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.innerHTML = `${String.fromCharCode(65 + idx)}. ${opt}`;
+                btn.dataset.index = idx;
+                btn.dataset.traduction = findWordByTranslation(opt, q.langueCode);
+                btn.onclick = () => answerQuestion(idx);
+                container.appendChild(btn);
+            });
+            answered = false;
+        }
+
+        function answerQuestion(selected) {
+            if (answered) return;
+            const q = currentQuestions[currentIndex];
+            const buttons = document.querySelectorAll('.choice-btn');
+            
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === q.correctIndex) btn.classList.add('correct');
+                else if (idx === selected && selected !== q.correctIndex) btn.classList.add('wrong');
+            });
+
+            // Révéler les traductions dans les boutons
+            buttons.forEach((btn, idx) => {
+                const traduction = btn.dataset.traduction || findWordByTranslation(q.options[idx], q.langueCode);
+                const currentText = btn.innerHTML;
+                if (!currentText.includes('→')) {
+                    btn.innerHTML = currentText + ` <span class="traduction-hint">→ ${traduction}</span>`;
+                }
+            });
+
+            if (selected === q.correctIndex) {
+                score++;
+                document.getElementById('scoreDisplay').textContent = `⭐ ${score}`;
+                document.getElementById('feedback').innerHTML = `
+                    <div style="background:#b2f2bb; padding:10px 14px; border-radius:16px; border:2px solid #66bb6a; text-align:center;">
+                        <div style="font-weight:700; color:#2d5a2d;">🎉 BRAVO ! La bonne réponse était <strong>${q.bonne}</strong> (${q.mot} → ${q.langueNom})</div>
+                    </div>
+                `;
+                showConfetti(8);
+            } else {
+                document.getElementById('feedback').innerHTML = `
+                    <div style="background:#ffcdd2; padding:10px 14px; border-radius:16px; border:2px solid #ef5350; text-align:center;">
+                        <div style="font-weight:700; color:#b71c1c;">
+                            ❌ Oups ! La bonne réponse était <strong>${q.bonne}</strong> (${q.mot} → ${q.langueNom})
+                        </div>
+                    </div>
+                `;
+            }
+            answered = true;
+            document.getElementById('nextBtn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < currentQuestions.length) {
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            const total = currentQuestions.length;
+            const percent = Math.round((score / total) * 100);
+            let stars = '';
+            if (percent >= 80) stars = '🌟🌟🌟';
+            else if (percent >= 50) stars = '🌟🌟';
+            else stars = '🌟';
+            document.getElementById('feedback').innerHTML = `
+                <div style="background:#f0e6ff; padding:20px; border-radius:20px; border:3px solid #d1c4e9; text-align:center;">
+                    <div class="text-2xl font-bold text-[#6a4a7a]">
+                        🎉 QUIZ TERMINÉ ! <br>
+                        Tu as ${score} / ${total} bonnes réponses ! ${stars}
+                    </div>
+                    <button onclick="restartQuiz()" class="btn-fun mt-3">🔄 Recommencer</button>
+                </div>
+            `;
+            document.getElementById('nextBtn').classList.add('hidden');
+            document.getElementById('optionsContainer').innerHTML = '';
+            document.getElementById('jokerBtn').disabled = true;
+            if (percent >= 80) showConfetti(40);
+        }
+
+        function restartQuiz() {
+            if (!allData) return;
+            const count = parseInt(document.querySelector('.qty-btn.active')?.dataset.qty || 10);
+            const langs = getSelectedLanguages();
+            currentQuestions = generateQuestions(allData, count, langs);
+            currentIndex = 0;
+            score = 0;
+            document.getElementById('jokerBtn').disabled = false;
+            renderQuestion();
+            document.getElementById('scoreDisplay').textContent = `⭐ 0`;
+            saveSettings();
+        }
+
+        // ============================================================
+        // JOKER
+        // ============================================================
+        function useJoker() {
+            if (answered || jokerUsed || currentIndex >= currentQuestions.length) return;
+
+            const q = currentQuestions[currentIndex];
+            const buttons = document.querySelectorAll('.choice-btn');
+            const wrongIndices = [];
+            buttons.forEach((btn, idx) => {
+                if (idx !== q.correctIndex && !btn.classList.contains('eliminated')) {
+                    wrongIndices.push(idx);
+                }
+            });
+
+            if (wrongIndices.length === 0) {
+                document.getElementById('feedback').innerHTML = '😅 Il n\'y a plus de mauvaises réponses à éliminer !';
+                return;
+            }
+
+            const randomWrong = wrongIndices[Math.floor(Math.random() * wrongIndices.length)];
+            buttons[randomWrong].classList.add('eliminated');
+            eliminatedIndex = randomWrong;
+            jokerUsed = true;
+            document.getElementById('jokerBtn').disabled = true;
+
+            document.getElementById('feedback').innerHTML = '🆘 JOKER : Une mauvaise réponse a été éliminée !';
+        }
+
+        // ============================================================
+        // PARAMÈTRES
+        // ============================================================
+        function getSelectedLanguages() {
+            const toggles = document.querySelectorAll('.lang-toggle');
+            const selected = [];
+            toggles.forEach(t => {
+                if (t.classList.contains('active')) {
+                    selected.push(t.dataset.lang);
+                }
+            });
+            if (selected.length === 0) {
+                const all = document.querySelectorAll('.lang-toggle');
+                all.forEach(t => t.classList.add('active'));
+                if (allData) return allData.meta.langues;
+                return [];
+            }
+            return selected;
+        }
+
+        function setupLanguageToggles() {
+            if (!allData) return;
+            const container = document.getElementById('langToggles');
+            container.innerHTML = '';
+            allData.meta.langues.forEach(code => {
+                const name = allData.meta.noms_langues[code] || code;
+                const btn = document.createElement('span');
+                btn.className = 'lang-toggle active';
+                btn.dataset.lang = code;
+                btn.textContent = name;
+                btn.onclick = function() {
+                    this.classList.toggle('active');
+                    const active = document.querySelectorAll('.lang-toggle.active');
+                    if (active.length === 0) {
+                        this.classList.add('active');
+                    }
+                    saveSettings();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function setupQuantityButtons() {
+            document.querySelectorAll('.qty-btn').forEach(btn => {
+                btn.onclick = function() {
+                    document.querySelectorAll('.qty-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    saveSettings();
+                };
+            });
+        }
+
+        // ============================================================
+        // KEYBOARD SHORTCUTS (1-4, R, N, J) - H déjà géré
+        // ============================================================
+        document.addEventListener('keydown', (e) => {
+            const key = e.key;
+
+            // Shortcuts 1-4 for answers
+            if (/^[1-4]$/.test(key)) {
+                e.preventDefault();
+                if (!answered) {
+                    const buttons = document.querySelectorAll('.choice-btn');
+                    const idx = parseInt(key) - 1;
+                    if (idx < buttons.length && !buttons[idx].disabled) {
+                        buttons[idx].click();
+                    }
+                }
+            }
+
+            const lowerKey = key.toLowerCase();
+            if (lowerKey === 'r') {
+                e.preventDefault();
+                restartQuiz();
+            } else if (lowerKey === 'n') {
+                e.preventDefault();
+                const nextBtn = document.getElementById('nextBtn');
+                if (!nextBtn.classList.contains('hidden')) {
+                    nextQuestion();
+                }
+            } else if (lowerKey === 'j') {
+                e.preventDefault();
+                useJoker();
+            }
+        });
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                allData = await loadData();
+                await new Promise(r => setTimeout(r, 80));
+                loadingOverlay.style.opacity = '0';
+                loadingOverlay.style.pointerEvents = 'none';
+
+                setupLanguageToggles();
+                setupQuantityButtons();
+
+                // Charger les paramètres sauvegardés
+                const savedSettings = loadSettings();
+                if (savedSettings) {
+                    applySettings(savedSettings);
+                }
+
+                document.getElementById('restartSettingsBtn').onclick = () => {
+                    restartQuiz();
+                    saveSettings();
+                };
+                document.getElementById('toggleAllLang').onclick = function() {
+                    document.querySelectorAll('.lang-toggle').forEach(t => t.classList.add('active'));
+                    saveSettings();
+                };
+                document.getElementById('toggleNoneLang').onclick = function() {
+                    document.querySelectorAll('.lang-toggle').forEach(t => t.classList.remove('active'));
+                    const first = document.querySelector('.lang-toggle');
+                    if (first) first.classList.add('active');
+                    saveSettings();
+                };
+                document.getElementById('jokerBtn').onclick = useJoker;
+
+                const count = parseInt(document.querySelector('.qty-btn.active')?.dataset.qty || 10);
+                const langs = getSelectedLanguages();
+                currentQuestions = generateQuestions(allData, count, langs);
+                currentIndex = 0;
+                score = 0;
+                renderQuestion();
+
+            } catch (e) {
+                document.getElementById('gameArea').innerHTML = `
+                    <div class="text-center p-8">
+                        <div class="text-6xl mb-4">😅</div>
+                        <div class="text-xl font-bold text-[#7c6a8a]">data_langues.json introuvable</div>
+                        <div class="text-sm text-[#a894b0]">Vérifie que le fichier est dans le même dossier.</div>
+                        <button onclick="location.reload()" class="btn-fun mt-4">🔄 Réessayer</button>
+                    </div>
+                `;
+            }
+        });
+    </script>
+
+</body>
+</html>
